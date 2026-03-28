@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { io } from 'socket.io-client';
 import { KdsPage } from '@pos-kds/KdsPage.jsx';
 import { KdsLoginPage } from './KdsLoginPage.jsx';
+import { getApiPrefix, getBackendOrigin } from './backendConfig.js';
 
-const API = '/api';
 const SESSION_KEY = 'pos.kds.stationSession';
-
-const socket = io(typeof window !== 'undefined' ? window.location.origin : undefined, {
-  path: '/socket.io'
-});
+/** Seeded kitchen for overview login — full ALL + station tabs, not a single station lock. */
+const KDS_ADMIN_KITCHEN_ID = 'kitchen-kds-admin';
 
 function loadSession() {
   try {
@@ -43,12 +41,31 @@ function clearSession() {
 export default function App() {
   const [session, setSession] = useState(() => loadSession());
   const [orders, setOrders] = useState([]);
+  const [socket, setSocket] = useState(null);
+  const apiPrefix = useMemo(() => getApiPrefix(), []);
+
+  useEffect(() => {
+    const origin =
+      typeof window !== 'undefined' ? getBackendOrigin() || window.location.origin : undefined;
+    const s = io(origin, {
+      path: '/socket.io',
+      reconnectionAttempts: 12,
+      reconnectionDelay: 2500,
+      reconnectionDelayMax: 20000,
+      timeout: 20000
+    });
+    setSocket(s);
+    return () => {
+      s.removeAllListeners();
+      s.close();
+    };
+  }, []);
 
   const fetchOrders = useCallback(async () => {
-    const res = await fetch(`${API}/orders`);
+    const res = await fetch(`${apiPrefix}/orders`);
     const data = await res.json().catch(() => []);
     if (Array.isArray(data)) setOrders(data);
-  }, []);
+  }, [apiPrefix]);
 
   useEffect(() => {
     if (!session) return;
@@ -78,18 +95,24 @@ export default function App() {
   }, []);
 
   if (!session) {
-    return <KdsLoginPage onLoggedIn={handleLoggedIn} />;
+    return <KdsLoginPage apiPrefix={apiPrefix} onLoggedIn={handleLoggedIn} />;
   }
+
+  const adminSession = session.kitchenId === KDS_ADMIN_KITCHEN_ID;
 
   return (
     <KdsPage
       standalone
+      apiPrefix={apiPrefix}
       orders={orders}
       fetchOrders={fetchOrders}
       socket={socket}
-      stationKitchenId={session.kitchenId}
-      stationKitchenName={session.name}
+      stationKitchenId={adminSession ? null : session.kitchenId}
+      stationKitchenName={adminSession ? null : session.name}
+      standaloneAdminSession={adminSession}
       onStationLogout={handleLogout}
+      loggedInKitchenId={session.kitchenId}
+      loggedInKitchenName={session.name}
     />
   );
 }

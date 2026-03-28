@@ -23,3 +23,28 @@
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
 }
+
+/* Kitchen dropdown & other dark panels — matches KDS theme (not OS default white scrollbar). */
+.kds-dark-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(192, 57, 43, 0.5) rgba(0, 0, 0, 0.35);
+}
+.kds-dark-scrollbar::-webkit-scrollbar {
+  width: 8px;
+}
+.kds-dark-scrollbar::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 100px;
+  margin: 6px 0;
+}
+.kds-dark-scrollbar::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(192, 57, 43, 0.55), rgba(160, 45, 35, 0.55));
+  border-radius: 100px;
+  border: 2px solid rgba(38, 38, 38, 0.95);
+  background-clip: padding-box;
+}
+.kds-dark-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(210, 70, 55, 0.75), rgba(192, 57, 43, 0.75));
+  border: 2px solid rgba(38, 38, 38, 0.95);
+  background-clip: padding-box;
+}
