@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
-import { KdsPage } from '@pos-kds/KdsPage.jsx';
+import { KdsPage } from './kds/KdsPage.jsx';
 import { KdsLoginPage } from './KdsLoginPage.jsx';
 import { getApiPrefix, getBackendOrigin } from './backendConfig.js';
 
@@ -42,13 +42,14 @@ export default function App() {
   const [session, setSession] = useState(() => loadSession());
   const [orders, setOrders] = useState([]);
   const [socket, setSocket] = useState(null);
-  const apiPrefix = useMemo(() => getApiPrefix(), []);
+  const apiPrefix = getApiPrefix();
 
   useEffect(() => {
     const origin =
       typeof window !== 'undefined' ? getBackendOrigin() || window.location.origin : undefined;
     const s = io(origin, {
       path: '/socket.io',
+      transports: ['websocket', 'polling'],
       reconnectionAttempts: 12,
       reconnectionDelay: 2500,
       reconnectionDelayMax: 20000,
@@ -62,10 +63,11 @@ export default function App() {
   }, []);
 
   const fetchOrders = useCallback(async () => {
-    const res = await fetch(`${apiPrefix}/orders`);
+    const prefix = getApiPrefix();
+    const res = await fetch(`${prefix}/orders`, { cache: 'no-store' });
     const data = await res.json().catch(() => []);
     if (Array.isArray(data)) setOrders(data);
-  }, [apiPrefix]);
+  }, []);
 
   useEffect(() => {
     if (!session) return;
@@ -77,9 +79,11 @@ export default function App() {
     const onOrder = () => fetchOrders();
     socket.on('order:updated', onOrder);
     socket.on('orders:cleared', fetchOrders);
+    socket.on('table-saved-orders:updated', onOrder);
     return () => {
       socket.off('order:updated', onOrder);
       socket.off('orders:cleared', fetchOrders);
+      socket.off('table-saved-orders:updated', onOrder);
     };
   }, [fetchOrders]);
 

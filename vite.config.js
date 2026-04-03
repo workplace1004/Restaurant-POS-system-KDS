@@ -1,9 +1,8 @@
-import path from 'path';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
 /**
- * Standalone Kitchen Display — shares UI with `frontend/src/kds` (single source of truth).
+ * Standalone Kitchen Display — self-contained under `kds/src` (no imports from POS).
  *
  * When the browser cannot open the API URL directly (firewall, another device, etc.), run dev
  * with no saved backend URL in localStorage and set:
@@ -15,12 +14,8 @@ export default defineConfig(({ mode }) => {
   const proxyTarget = (env.KDS_BACKEND_PROXY_TARGET || 'http://localhost:5000').replace(/\/$/, '');
 
   return {
+    base: mode === 'production' ? './' : '/',
     plugins: [react()],
-    resolve: {
-      alias: {
-        '@pos-kds': path.resolve(__dirname, '../frontend/src/kds')
-      }
-    },
     server: {
       host: '0.0.0.0',
       port: 5174,
